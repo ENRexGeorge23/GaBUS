@@ -1,14 +1,14 @@
 import 'dart:async';
 
-import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/material.dart';
+import 'package:gabus_build/features/passenger/booking/2_presentation/access/passenger_booking_access.dart';
 import 'package:gabus_build/screens/book_from_screen.dart';
 import 'package:gabus_build/screens/pay_now_screen.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../bus/bus_providers/bus_provider.dart';
 import '../providers/bus_stops_provider.dart';
+import '../providers/seat_selection_provider.dart';
 import '../providers/selected_seat_provider.dart';
 import '../providers/terminal_seats_provider.dart';
 
@@ -75,49 +75,40 @@ class _MapPickerRoadScreenState extends State<MapPickerRoadScreen>
     _controller.forward();
   }
 
-  void _onTransactionTimeout() {
-    SelectedSeatProvider selectedSeatProvider =
-        Provider.of<SelectedSeatProvider>(context, listen: false);
-
-    BusProvider busProvider = Provider.of<BusProvider>(context, listen: false);
-
-    DateTime? selectedDate = busProvider.selectedDate;
-    TimeOfDay? selectedTime = busProvider.selectedTime;
-    String formattedDate = DateFormat('yyyy-MM-dd').format(selectedDate!);
-    String formattedTime = DateFormat('HH:mm').format(DateTime(
-        selectedDate.year,
-        selectedDate.month,
-        selectedDate.day,
-        selectedTime!.hour,
-        selectedTime.minute));
-
-    // Update Firebase Realtime Database
-    final ref = FirebaseDatabase.instance.reference();
+  Future<void> _onTransactionTimeout() async {
+    final seatSelectionProvider = Provider.of<SeatSelectionProvider>(
+      context,
+      listen: false,
+    );
+    final busProvider = Provider.of<BusProvider>(context, listen: false);
     final busNumber = busProvider.currentBus?.busNumber;
-    final date = formattedDate;
-    final time = formattedTime;
-    final seatNumbers = selectedSeatProvider.selectedSeats;
+    final seatKeys = List<String>.from(seatSelectionProvider.selectedSeats);
 
-    for (var seatNumber in seatNumbers) {
-      ref.child('buses/$busNumber/$date/$time/seats/$seatNumber').update({
-        'selectedBy': '',
-        'selectedSeat': false,
-      });
+    if (busNumber != null && seatKeys.isNotEmpty) {
+      await releasePassengerSeatSelection(
+        busNumber: busNumber,
+        travelDateTime: busProvider.dateTime,
+        seatKeys: seatKeys,
+      );
     }
-    // Show a dialog
+
+    if (!mounted) {
+      return;
+    }
+
     showDialog(
         context: context,
         barrierDismissible: false,
-        builder: (context) {
+        builder: (dialogContext) {
           return AlertDialog(
-            title: Text('Reservation Failed'),
-            content: Text(
+            title: const Text('Reservation Failed'),
+            content: const Text(
                 'You did not complete the transaction within the allotted time.'),
             actions: <Widget>[
               TextButton(
-                child: Text('OK'),
+                child: const Text('OK'),
                 onPressed: () {
-                  Navigator.of(context).pop();
+                  Navigator.of(dialogContext).pop();
                   Navigator.of(context).pushNamedAndRemoveUntil(
                       BookFromScreen.routeName,
                       (Route<dynamic> route) => false);

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import 'package:gabus_build/features/auth/2_presentation/session/current_auth_session.dart';
 
 import '../screens/book_from_screen.dart';
 import '../screens/bus_schedule_screen.dart';
@@ -27,8 +27,7 @@ class _AppDrawerState extends State<AppDrawer> {
 
   @override
   Widget build(BuildContext context) {
-    User? user = FirebaseAuth.instance.currentUser;
-    final FirebaseAuth _auth = FirebaseAuth.instance;
+    final currentSession = getCurrentAuthSession();
     String currentRoute = ModalRoute.of(context)?.settings.name ?? '/';
     if (currentRoute == HomePageScreen.routeName && _selectedIndex != 0) {
       _selectedIndex = 0;
@@ -47,7 +46,7 @@ class _AppDrawerState extends State<AppDrawer> {
         margin: const EdgeInsets.only(right: 20),
         width: 250,
         child: ListTile(
-          shape: RoundedRectangleBorder(
+          shape: const RoundedRectangleBorder(
             borderRadius: BorderRadius.only(
               topRight: Radius.circular(30),
               bottomRight: Radius.circular(30),
@@ -55,23 +54,18 @@ class _AppDrawerState extends State<AppDrawer> {
           ),
           selected: _selectedIndex == 0,
           selectedTileColor: Colors.white,
-          leading: const Icon(
-            Icons.home_filled,
-            color: Colors.black,
-          ),
+          leading: const Icon(Icons.home_filled, color: Colors.black),
           title: const Text(
             'Home',
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontWeight: FontWeight.bold,
-            ),
+            style: TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.bold),
           ),
           onTap: () {
             _onItemTap(0);
             Navigator.of(context).pop();
             Future.delayed(const Duration(milliseconds: 200), () {
-              Navigator.of(context)
-                  .pushReplacementNamed(HomePageScreen.routeName);
+              Navigator.of(
+                context,
+              ).pushReplacementNamed(HomePageScreen.routeName);
             });
           },
         ),
@@ -80,7 +74,7 @@ class _AppDrawerState extends State<AppDrawer> {
         margin: const EdgeInsets.only(right: 20),
         width: 250,
         child: ListTile(
-          shape: RoundedRectangleBorder(
+          shape: const RoundedRectangleBorder(
             borderRadius: BorderRadius.only(
               topRight: Radius.circular(30),
               bottomRight: Radius.circular(30),
@@ -88,23 +82,18 @@ class _AppDrawerState extends State<AppDrawer> {
           ),
           selected: _selectedIndex == 3,
           selectedTileColor: Colors.white,
-          leading: const Icon(
-            Icons.book_online_outlined,
-            color: Colors.black,
-          ),
+          leading: const Icon(Icons.book_online_outlined, color: Colors.black),
           title: const Text(
             'Book Now',
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontWeight: FontWeight.bold,
-            ),
+            style: TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.bold),
           ),
           onTap: () {
             _onItemTap(3);
             Navigator.of(context).pop();
             Future.delayed(const Duration(milliseconds: 200), () {
-              Navigator.of(context)
-                  .pushReplacementNamed(BookFromScreen.routeName);
+              Navigator.of(
+                context,
+              ).pushReplacementNamed(BookFromScreen.routeName);
             });
           },
         ),
@@ -113,7 +102,7 @@ class _AppDrawerState extends State<AppDrawer> {
         margin: const EdgeInsets.only(right: 20),
         width: 250,
         child: ListTile(
-          shape: RoundedRectangleBorder(
+          shape: const RoundedRectangleBorder(
             borderRadius: BorderRadius.only(
               topRight: Radius.circular(30),
               bottomRight: Radius.circular(30),
@@ -121,23 +110,18 @@ class _AppDrawerState extends State<AppDrawer> {
           ),
           selected: _selectedIndex == 2,
           selectedTileColor: Colors.white,
-          leading: const Icon(
-            Icons.wallet,
-            color: Colors.black,
-          ),
+          leading: const Icon(Icons.wallet, color: Colors.black),
           title: const Text(
             'Wallet',
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontWeight: FontWeight.bold,
-            ),
+            style: TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.bold),
           ),
           onTap: () {
             _onItemTap(2);
             Navigator.of(context).pop();
             Future.delayed(const Duration(milliseconds: 200), () {
-              Navigator.of(context)
-                  .pushReplacementNamed(WalletScreen.routeName);
+              Navigator.of(
+                context,
+              ).pushReplacementNamed(WalletScreen.routeName);
             });
           },
         ),
@@ -146,7 +130,7 @@ class _AppDrawerState extends State<AppDrawer> {
         margin: const EdgeInsets.only(right: 20),
         width: 250,
         child: ListTile(
-          shape: RoundedRectangleBorder(
+          shape: const RoundedRectangleBorder(
             borderRadius: BorderRadius.only(
               topRight: Radius.circular(30),
               bottomRight: Radius.circular(30),
@@ -154,21 +138,16 @@ class _AppDrawerState extends State<AppDrawer> {
           ),
           selected: _selectedIndex == 1,
           selectedTileColor: Colors.white,
-          leading: const Icon(
-            Icons.schedule_outlined,
-            color: Colors.black,
-          ),
+          leading: const Icon(Icons.schedule_outlined, color: Colors.black),
           title: const Text(
             'Bus Schedule',
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontWeight: FontWeight.bold,
-            ),
+            style: TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.bold),
           ),
           onTap: () {
             _onItemTap(1);
-            Navigator.of(context)
-                .pop(); // Add a null check before accessing Navigator object
+            Navigator.of(
+              context,
+            ).pop(); // Add a null check before accessing Navigator object
             Future.delayed(const Duration(milliseconds: 50), () {
               Navigator.pushNamed(
                 context, // Add a null check before accessing the BuildContext object
@@ -202,11 +181,12 @@ class _AppDrawerState extends State<AppDrawer> {
                         children: [
                           Expanded(
                             child: CircleAvatar(
-                              backgroundColor:
-                                  Theme.of(context).colorScheme.secondary,
+                              backgroundColor: Theme.of(
+                                context,
+                              ).colorScheme.secondary,
                               foregroundColor: Colors.black,
                               child: Text(
-                                user?.displayName
+                                currentSession?.displayName
                                         ?.substring(0, 1)
                                         .toUpperCase() ??
                                     '',
@@ -222,17 +202,15 @@ class _AppDrawerState extends State<AppDrawer> {
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Text(
-                                  user?.displayName ?? '',
+                                  currentSession?.displayName ?? '',
                                   style: const TextStyle(
                                     fontSize: 18,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
                                 Text(
-                                  user?.email ?? '',
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                  ),
+                                  currentSession?.email ?? '',
+                                  style: const TextStyle(fontSize: 12),
                                 ),
                               ],
                             ),
@@ -251,8 +229,9 @@ class _AppDrawerState extends State<AppDrawer> {
                   right: 0,
                   child: GestureDetector(
                     onTap: () {
-                      Navigator.of(context)
-                          .pushNamed(EditProfileScreen.routename);
+                      Navigator.of(
+                        context,
+                      ).pushNamed(EditProfileScreen.routename);
                     },
                     child: Text(
                       'Manage your profile',
@@ -277,10 +256,7 @@ class _AppDrawerState extends State<AppDrawer> {
             child: Align(
               alignment: Alignment.bottomCenter,
               child: ListTile(
-                leading: const Icon(
-                  Icons.logout,
-                  color: Colors.black54,
-                ),
+                leading: const Icon(Icons.logout, color: Colors.black54),
                 title: const Text(
                   'Logout',
                   style: TextStyle(
@@ -304,7 +280,23 @@ class _AppDrawerState extends State<AppDrawer> {
                           ElevatedButton(
                             child: const Text('Logout'),
                             onPressed: () async {
-                              await _auth.signOut();
+                              final didSignOut =
+                                  await signOutCurrentAuthSession();
+                              if (!context.mounted) {
+                                return;
+                              }
+
+                              if (!didSignOut) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Unable to sign out right now.',
+                                    ),
+                                  ),
+                                );
+                                return;
+                              }
+
                               Navigator.pushNamedAndRemoveUntil(
                                 context,
                                 LoginScreen.routeName,

@@ -1,14 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:gabus_build/bus/auth/bus_login.dart';
-import 'package:gabus_build/bus/bus_providers/bus_provider.dart';
-import 'package:provider/provider.dart';
 import 'package:connectivity/connectivity.dart';
+import 'package:gabus_build/dependencies_injection.dart';
+import 'package:gabus_build/features/auth/1_domain/use_cases/get_current_auth_session_use_case.dart';
+import 'package:gabus_build/features/auth/1_domain/use_cases/refresh_current_user_verification_use_case.dart';
 
-import '../bus/bus_screens/bus_home_screen.dart';
 import 'authentication/users/login_screen.dart';
-import '/providers/auth_provider.dart';
 import 'home_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -16,18 +14,21 @@ class SplashScreen extends StatefulWidget {
   static const routeName = '/splash';
 
   @override
-  _SplashScreenState createState() => _SplashScreenState();
+  State<SplashScreen> createState() => _SplashScreenState();
 }
 
 class _SplashScreenState extends State<SplashScreen> {
   bool _isVisible = false;
-  bool _isAuthenticatedChecked = false;
   late ConnectivityResult _connectivityResult;
 
   @override
   void initState() {
     super.initState();
     Connectivity().checkConnectivity().then((result) {
+      if (!mounted) {
+        return;
+      }
+
       setState(() {
         _connectivityResult = result;
         if (_connectivityResult == ConnectivityResult.none) {
@@ -35,12 +36,13 @@ class _SplashScreenState extends State<SplashScreen> {
             context: context,
             builder: (BuildContext context) {
               return AlertDialog(
-                title: Text("No Internet Connection"),
-                content: Text(
-                    "Please check your internet connection and try again."),
+                title: const Text("No Internet Connection"),
+                content: const Text(
+                  "Please check your internet connection and try again.",
+                ),
                 actions: <Widget>[
                   TextButton(
-                    child: Text("OK"),
+                    child: const Text("OK"),
                     onPressed: () {
                       Navigator.of(context).pop();
                     },
@@ -52,35 +54,55 @@ class _SplashScreenState extends State<SplashScreen> {
         }
       });
     });
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    authProvider.checkEmailVerified().then((isEmailVerified) {
-      if (isEmailVerified && authProvider.isAuthenticated) {
+    final getCurrentAuthSessionUseCase = sl<GetCurrentAuthSessionUseCase>();
+    final refreshCurrentUserVerificationUseCase =
+        sl<RefreshCurrentUserVerificationUseCase>();
+
+    refreshCurrentUserVerificationUseCase().then((verificationResult) {
+      if (!mounted) {
+        return;
+      }
+
+      final isEmailVerified = verificationResult.getOrElse(() => false);
+      final currentSession = getCurrentAuthSessionUseCase();
+      final isAuthenticated = currentSession != null;
+
+      if (isEmailVerified && isAuthenticated) {
         Timer(const Duration(milliseconds: 1800), () {
-          setState(() {
-            Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute(builder: (context) => HomePageScreen()),
-                (route) => false);
-          });
+          if (!mounted) {
+            return;
+          }
+
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(builder: (context) => HomePageScreen()),
+            (route) => false,
+          );
         });
       } else {
         Timer(
           const Duration(milliseconds: 3000),
           () {
-            setState(() {
-              Navigator.of(context).pushAndRemoveUntil(
-                  MaterialPageRoute(builder: (context) => LoginScreen()),
-                  (route) => false);
-            });
+            if (!mounted) {
+              return;
+            }
+
+            Navigator.of(context).pushAndRemoveUntil(
+              MaterialPageRoute(builder: (context) => const LoginScreen()),
+              (route) => false,
+            );
           },
         );
       }
       Timer(const Duration(milliseconds: 10), () {
+        if (!mounted) {
+          return;
+        }
+
         setState(() {
           _isVisible =
               true; // Now it is showing fade effect and navigating to Login/Home page
         });
       });
-      _isAuthenticatedChecked = true;
     });
   }
 
@@ -111,7 +133,7 @@ class _SplashScreenState extends State<SplashScreen> {
                 color: Colors.white,
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.3),
+                    color: Colors.black.withValues(alpha: 0.3),
                     blurRadius: 2.0,
                     offset: const Offset(5.0, 3.0),
                     spreadRadius: 2.0,

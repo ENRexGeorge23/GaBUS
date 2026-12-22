@@ -172,7 +172,7 @@ class _DriverGeneralSeatComponentState extends State<DriverGeneralSeatComponent>
     String formattedDate = DateFormat('yyyy-MM-dd').format(dateTime);
     String formattedTime = DateFormat('HH:mm').format(dateTime);
     _availabilityTimer?.cancel(); // Cancel any existing timer
-    _availabilityTimer = Timer(Duration(minutes: 1), () {
+    _availabilityTimer = Timer(const Duration(minutes: 1), () {
       DatabaseReference databaseReference = FirebaseDatabase.instance.ref();
       databaseReference
           .child(
@@ -252,14 +252,14 @@ class _DriverGeneralSeatComponentState extends State<DriverGeneralSeatComponent>
             } else {
               DriverGeneralSeatComponent.clearSelectedStatus();
               ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
+                const SnackBar(
                   content: Text("You can only select one type of seat status."),
                 ),
               );
             }
           } else {
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
+              const SnackBar(
                 content: Text("This seat is already selected by another user."),
               ),
             );

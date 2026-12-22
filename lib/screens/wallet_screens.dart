@@ -1,17 +1,14 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:gabus_build/features/passenger/wallet/1_domain/entities/booking_charge_transaction.dart';
+import 'package:gabus_build/features/passenger/wallet/1_domain/entities/wallet_credit_transaction.dart';
+import 'package:gabus_build/features/passenger/wallet/2_presentation/access/passenger_wallet_access.dart';
 import 'package:intl/intl.dart';
 import 'package:rxdart/rxdart.dart';
 import 'package:connectivity/connectivity.dart';
 
-import '../models/book_transaction.dart';
-import '../models/user_transactions.dart';
-
 import '../widgets/app_drawer.dart';
 import '../widgets/gradient_scaffold.dart';
 import '../common/size_config.dart';
-import 'authentication/users/auth_service.dart';
 
 class WalletScreen extends StatefulWidget {
   const WalletScreen({super.key});
@@ -23,13 +20,9 @@ class WalletScreen extends StatefulWidget {
 
 class _WalletScreenState extends State<WalletScreen> {
   final _formKey = GlobalKey<FormState>();
-  final AuthService _authService = AuthService();
-  double _amount = 0;
   double _balance = 0;
-  TextEditingController _amountController = TextEditingController();
+  late final TextEditingController _amountController;
   bool _isAccordionExpanded = true;
-  List<UserTransaction> _transactions = [];
-  TextEditingController? _passwordController;
 
   late ConnectivityResult _connectivityResult;
 
@@ -38,7 +31,6 @@ class _WalletScreenState extends State<WalletScreen> {
     super.initState();
     _amountController = TextEditingController(text: '');
     _loadBalance();
-    _loadTransactions();
 
     Connectivity().checkConnectivity().then((result) {
       setState(() {
@@ -50,14 +42,15 @@ class _WalletScreenState extends State<WalletScreen> {
               return AlertDialog(
                 title: const Text("No Internet Connection"),
                 content: const Text(
-                    "Please check your internet connection and try again."),
+                  "Please check your internet connection and try again.",
+                ),
                 actions: <Widget>[
                   TextButton(
                     child: const Text("OK"),
                     onPressed: () {
                       Navigator.of(context).pop();
                     },
-                  )
+                  ),
                 ],
               );
             },
@@ -74,32 +67,29 @@ class _WalletScreenState extends State<WalletScreen> {
   }
 
   void _loadBalance() async {
-    double balance = await _authService.getBalance();
+    double balance = await getCurrentPassengerWalletBalanceOrZero();
+    if (!mounted) {
+      return;
+    }
+
     setState(() {
       _balance = balance;
     });
   }
 
-  Future<void> _loadTransactions() async {
-    List<UserTransaction> transactions =
-        await _authService.getTransactions() ?? [];
-    setState(() {
-      _transactions = transactions;
-    });
-  }
-
   void _showConfirmationDialog() {
-    TextEditingController controller = TextEditingController();
+    final controller = TextEditingController();
     showDialog(
       context: context,
-      builder: (BuildContext context) {
+      builder: (BuildContext dialogContext) {
         return AlertDialog(
           title: const Text('Verify Identity'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                  'Please verify your identity by inputing your current password before you can cash in \n ₱ ${double.parse(_amountController.text).toStringAsFixed(2)} to your wallet'),
+                'Please verify your identity by inputing your current password before you can cash in \n ₱ ${double.parse(_amountController.text).toStringAsFixed(2)} to your wallet',
+              ),
               const SizedBox(height: 15),
               TextFormField(
                 decoration: const InputDecoration(
@@ -127,62 +117,50 @@ class _WalletScreenState extends State<WalletScreen> {
             ElevatedButton(
               child: const Text('Confirm'),
               onPressed: () async {
-                String password = controller.text;
-                User? currentUser = FirebaseAuth.instance.currentUser;
+                final password = controller.text.trim();
 
                 if (password.isEmpty) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
-                      content:
-                          Text('Please enter your password to save changes.'),
+                      content: Text(
+                        'Please enter your password to save changes.',
+                      ),
                     ),
                   );
-                  return; // Return early if password is empty
+                  return;
                 }
 
-                if (currentUser != null) {
-                  AuthCredential credential = EmailAuthProvider.credential(
-                      email: currentUser.email!, password: password);
+                final amount = double.tryParse(_amountController.text) ?? 0;
+                final result = await topUpCurrentPassengerWallet(
+                  amount: amount,
+                  currentPassword: password,
+                );
 
-                  try {
-                    await currentUser.reauthenticateWithCredential(credential);
-                    double amount =
-                        double.tryParse(_amountController.text) ?? 0;
-                    UserTransaction? error =
-                        await _authService.addAmountToWallet(amount);
-                    if (error != null) {
-                      double balance = await _authService.getBalance();
-                      setState(() {
-                        _amount = 0;
-                        _balance = balance;
-                        _transactions.add(
-                          UserTransaction(
-                              amount: amount, timestamp: DateTime.now()),
-                        );
-                        _amountController.clear();
-                      });
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                            content: Text('Amount added successfully')),
-                      );
-                      Navigator.pop(context); // Dismiss the dialog
-                      Navigator.pushReplacement(
-                        context,
-                        MaterialPageRoute(
-                            builder: (BuildContext context) => this.widget),
-                      ); // Reload the screen
-                    } else {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(error as String)),
-                      );
-                    }
-                  } catch (e) {
-                    // Show error message if reauthentication fails
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Incorrect password')),
-                    );
+                if (!mounted) {
+                  return;
+                }
+
+                result.fold((failure) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(failure.message)),
+                  );
+                }, (_) async {
+                  final balance = await getCurrentPassengerWalletBalanceOrZero();
+                  if (!mounted) {
+                    return;
                   }
-                }
+
+                  setState(() {
+                    _balance = balance;
+                    _amountController.clear();
+                  });
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Amount added successfully'),
+                    ),
+                  );
+                  Navigator.of(dialogContext).pop();
+                });
               },
             ),
           ],
@@ -191,7 +169,7 @@ class _WalletScreenState extends State<WalletScreen> {
     );
   }
 
-  Widget _buildTransactionRow(UserTransaction transaction) {
+  Widget _buildTransactionRow(WalletCreditTransaction transaction) {
     return Column(
       children: [
         const Divider(),
@@ -200,43 +178,41 @@ class _WalletScreenState extends State<WalletScreen> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              transaction.amount != null
-                  ? Text(
-                      '+ ₱ ${transaction.amount.toStringAsFixed(2)}',
-                      style: const TextStyle(
-                        color: Colors.green,
+              Text(
+                '+ ₱ ${transaction.amount.toStringAsFixed(2)}',
+                style: const TextStyle(
+                  color: Colors.green,
+                  fontFamily: 'Inter',
+                  fontSize: 15,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              Column(
+                children: [
+                  Container(
+                    margin: const EdgeInsets.fromLTRB(20, 0, 0, 0),
+                    child: Text(
+                      'Cash In',
+                      style: TextStyle(
+                        fontSize: SizeConfig.safeBlockHorizontal * 3.7,
+                        color: Colors.black87,
                         fontFamily: 'Inter',
-                        fontSize: 15,
                         fontWeight: FontWeight.bold,
                       ),
-                    )
-                  : const SizedBox.shrink(),
-              transaction.timestamp != null
-                  ? Column(
-                      children: [
-                        Container(
-                          margin: const EdgeInsets.fromLTRB(20, 0, 0, 0),
-                          child: Text(
-                            'Cash In',
-                            style: TextStyle(
-                                fontSize: SizeConfig.safeBlockHorizontal * 3.7,
-                                color: Colors.black87,
-                                fontFamily: 'Inter',
-                                fontWeight: FontWeight.bold),
-                          ),
-                        ),
-                        Text(
-                          DateFormat('MMM d, yyyy hh:mm a')
-                              .format(transaction.timestamp),
-                          style: const TextStyle(
-                            fontFamily: 'Inter',
-                            color: Colors.black,
-                            fontSize: 10,
-                          ),
-                        )
-                      ],
-                    )
-                  : const SizedBox.shrink(),
+                    ),
+                  ),
+                  Text(
+                    DateFormat(
+                      'MMM d, yyyy hh:mm a',
+                    ).format(transaction.timestamp),
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      color: Colors.black,
+                      fontSize: 10,
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
         ),
@@ -244,7 +220,7 @@ class _WalletScreenState extends State<WalletScreen> {
     );
   }
 
-  Widget _buildBookTransactionRow(BookTransaction bookTransaction) {
+  Widget _buildBookTransactionRow(BookingChargeTransaction bookTransaction) {
     return Column(
       children: [
         const Divider(),
@@ -253,43 +229,41 @@ class _WalletScreenState extends State<WalletScreen> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              bookTransaction.fare != null
-                  ? Text(
-                      '- ₱ ${bookTransaction.fare}',
-                      style: const TextStyle(
-                        color: Colors.red,
+              Text(
+                '- ₱ ${bookTransaction.fare}',
+                style: const TextStyle(
+                  color: Colors.red,
+                  fontFamily: 'Inter',
+                  fontSize: 15,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              Column(
+                children: [
+                  Container(
+                    margin: const EdgeInsets.fromLTRB(20, 0, 0, 0),
+                    child: Text(
+                      'Fare Fee',
+                      style: TextStyle(
+                        fontSize: SizeConfig.safeBlockHorizontal * 3.7,
+                        color: Colors.black87,
                         fontFamily: 'Inter',
-                        fontSize: 15,
                         fontWeight: FontWeight.bold,
                       ),
-                    )
-                  : const SizedBox.shrink(),
-              bookTransaction.date != null
-                  ? Column(
-                      children: [
-                        Container(
-                          margin: const EdgeInsets.fromLTRB(20, 0, 0, 0),
-                          child: Text(
-                            'Fare Fee',
-                            style: TextStyle(
-                                fontSize: SizeConfig.safeBlockHorizontal * 3.7,
-                                color: Colors.black87,
-                                fontFamily: 'Inter',
-                                fontWeight: FontWeight.bold),
-                          ),
-                        ),
-                        Text(
-                          DateFormat('MMM d, yyyy hh:mm a')
-                              .format(bookTransaction.date),
-                          style: const TextStyle(
-                            fontFamily: 'Inter',
-                            color: Colors.black,
-                            fontSize: 10,
-                          ),
-                        )
-                      ],
-                    )
-                  : const SizedBox.shrink(),
+                    ),
+                  ),
+                  Text(
+                    DateFormat(
+                      'MMM d, yyyy hh:mm a',
+                    ).format(bookTransaction.date),
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      color: Colors.black,
+                      fontSize: 10,
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
         ),
@@ -298,28 +272,29 @@ class _WalletScreenState extends State<WalletScreen> {
   }
 
   Stream<List<dynamic>> combinedTransactionsStream() {
-    Stream<List<UserTransaction>> transactionsStream =
-        _authService.transactionsStream();
-    Stream<List<BookTransaction>> bookTransactionsStream =
-        _authService.bookTransactionsStream();
+    Stream<List<WalletCreditTransaction>> transactionsStream =
+        watchPassengerWalletCreditTransactions();
+    Stream<List<BookingChargeTransaction>> bookTransactionsStream =
+        watchPassengerWalletBookingChargeTransactions();
 
-    return Rx.combineLatest2<List<UserTransaction>, List<BookTransaction>,
-        List<dynamic>>(
-      transactionsStream,
-      bookTransactionsStream,
-      (List<UserTransaction> transactions,
-          List<BookTransaction> bookTransactions) {
-        List<dynamic> combined = List<dynamic>.from(transactions)
-          ..addAll(bookTransactions);
-        combined.sort((a, b) {
-          DateTime dateA = (a is UserTransaction) ? a.timestamp : a.date;
-          DateTime dateB = (b is UserTransaction) ? b.timestamp : b.date;
-          return dateB.compareTo(dateA);
-        });
+    return Rx.combineLatest2<
+      List<WalletCreditTransaction>,
+      List<BookingChargeTransaction>,
+      List<dynamic>
+    >(transactionsStream, bookTransactionsStream, (
+      List<WalletCreditTransaction> transactions,
+      List<BookingChargeTransaction> bookTransactions,
+    ) {
+      List<dynamic> combined = List<dynamic>.from(transactions)
+        ..addAll(bookTransactions);
+      combined.sort((a, b) {
+        DateTime dateA = (a is WalletCreditTransaction) ? a.timestamp : a.date;
+        DateTime dateB = (b is WalletCreditTransaction) ? b.timestamp : b.date;
+        return dateB.compareTo(dateA);
+      });
 
-        return combined;
-      },
-    );
+      return combined;
+    });
   }
 
   @override
@@ -332,10 +307,7 @@ class _WalletScreenState extends State<WalletScreen> {
         elevation: 0, // removes the shadow
         title: const Text(
           'Wallet',
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.bold),
         ),
       ),
       drawer: const AppDrawer(),
@@ -364,58 +336,66 @@ class _WalletScreenState extends State<WalletScreen> {
                                       fontFamily: 'Inter',
                                       color: Colors.black54,
                                       fontWeight: FontWeight.w500,
-                                      fontSize: SizeConfig.safeBlockHorizontal *
+                                      fontSize:
+                                          SizeConfig.safeBlockHorizontal *
                                           3, // adjust font size
                                     ),
                                   ),
                                   SizedBox(
-                                      height: SizeConfig.safeBlockVertical *
-                                          2), // adjust vertical spacing
+                                    height: SizeConfig.safeBlockVertical * 2,
+                                  ), // adjust vertical spacing
                                   Text(
                                     '₱ ${NumberFormat('#,##0.00').format(_balance)}',
                                     style: TextStyle(
-                                      fontSize: SizeConfig.safeBlockHorizontal *
+                                      fontSize:
+                                          SizeConfig.safeBlockHorizontal *
                                           14.5, // adjust font size
                                       fontFamily: 'Inter',
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                   SizedBox(
-                                      height: SizeConfig.safeBlockVertical *
-                                          0.5), // adjust vertical spacing
+                                    height: SizeConfig.safeBlockVertical * 0.5,
+                                  ), // adjust vertical spacing
                                 ],
                               ),
                             ),
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                  vertical: 10.0, horizontal: 60.0),
+                                vertical: 10.0,
+                                horizontal: 60.0,
+                              ),
                               child: ClipRRect(
                                 borderRadius: BorderRadius.circular(30),
                                 child: ExpansionPanelList(
                                   elevation: 0,
                                   expansionCallback:
                                       (int index, bool isExpanded) {
-                                    setState(() {
-                                      _isAccordionExpanded = !isExpanded;
-                                    });
-                                  },
+                                        setState(() {
+                                          _isAccordionExpanded = !isExpanded;
+                                        });
+                                      },
                                   children: [
                                     ExpansionPanel(
                                       canTapOnHeader: true,
                                       backgroundColor: const Color(0x00000000),
-                                      headerBuilder: (BuildContext context,
-                                          bool isExpanded) {
-                                        return const ListTile(
-                                          title: Text(
-                                            'Add GaBus Credits',
-                                            style: TextStyle(
-                                                fontFamily: 'Inter',
-                                                fontWeight: FontWeight.normal,
-                                                fontSize: 13),
-                                          ),
-                                          style: ListTileStyle.drawer,
-                                        );
-                                      },
+                                      headerBuilder:
+                                          (
+                                            BuildContext context,
+                                            bool isExpanded,
+                                          ) {
+                                            return const ListTile(
+                                              title: Text(
+                                                'Add GaBus Credits',
+                                                style: TextStyle(
+                                                  fontFamily: 'Inter',
+                                                  fontWeight: FontWeight.normal,
+                                                  fontSize: 13,
+                                                ),
+                                              ),
+                                              style: ListTileStyle.drawer,
+                                            );
+                                          },
                                       body: Container(
                                         decoration: BoxDecoration(
                                           gradient: LinearGradient(
@@ -426,12 +406,14 @@ class _WalletScreenState extends State<WalletScreen> {
                                             begin: Alignment.topLeft,
                                             end: Alignment.bottomRight,
                                           ),
-                                          borderRadius:
-                                              BorderRadius.circular(10),
+                                          borderRadius: BorderRadius.circular(
+                                            10,
+                                          ),
                                           boxShadow: [
                                             BoxShadow(
-                                              color:
-                                                  Colors.black.withOpacity(0.5),
+                                              color: Colors.black.withOpacity(
+                                                0.5,
+                                              ),
                                               spreadRadius: 1,
                                               blurRadius: 1,
                                               offset: const Offset(0, 3),
@@ -440,9 +422,17 @@ class _WalletScreenState extends State<WalletScreen> {
                                         ),
                                         // margin: const EdgeInsets.all(15.0),
                                         margin: const EdgeInsets.fromLTRB(
-                                            15.0, 0, 15.0, 15.0),
+                                          15.0,
+                                          0,
+                                          15.0,
+                                          15.0,
+                                        ),
                                         padding: const EdgeInsets.fromLTRB(
-                                            10, 0, 10, 10),
+                                          10,
+                                          0,
+                                          10,
+                                          10,
+                                        ),
                                         child: Column(
                                           children: [
                                             TextFormField(
@@ -453,9 +443,10 @@ class _WalletScreenState extends State<WalletScreen> {
                                                     'Enter amount to cash in',
                                               ),
                                               style: const TextStyle(
-                                                  fontFamily: 'Inter',
-                                                  fontWeight: FontWeight.normal,
-                                                  fontSize: 12),
+                                                fontFamily: 'Inter',
+                                                fontWeight: FontWeight.normal,
+                                                fontSize: 12,
+                                              ),
                                               validator: (val) {
                                                 if (val!.isEmpty) {
                                                   return 'Please enter an amount';
@@ -472,28 +463,34 @@ class _WalletScreenState extends State<WalletScreen> {
                                               controller: _amountController,
                                             ),
                                             SizedBox(
-                                                height: SizeConfig
-                                                        .safeBlockVertical *
-                                                    2),
+                                              height:
+                                                  SizeConfig.safeBlockVertical *
+                                                  2,
+                                            ),
                                             ElevatedButton(
                                               style: ButtonStyle(
-                                                textStyle: MaterialStateProperty
-                                                    .all<TextStyle>(
-                                                  const TextStyle(
-                                                    fontFamily: 'Inter',
-                                                    fontWeight: FontWeight.bold,
-                                                    fontSize: 14,
-                                                  ),
-                                                ),
+                                                textStyle:
+                                                    MaterialStateProperty.all<
+                                                      TextStyle
+                                                    >(
+                                                      const TextStyle(
+                                                        fontFamily: 'Inter',
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                        fontSize: 14,
+                                                      ),
+                                                    ),
                                                 shape:
                                                     MaterialStateProperty.all<
-                                                        RoundedRectangleBorder>(
-                                                  RoundedRectangleBorder(
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                            10.0),
-                                                  ),
-                                                ),
+                                                      RoundedRectangleBorder
+                                                    >(
+                                                      RoundedRectangleBorder(
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                              10.0,
+                                                            ),
+                                                      ),
+                                                    ),
                                               ),
                                               onPressed: () {
                                                 if (_formKey.currentState!
@@ -501,8 +498,9 @@ class _WalletScreenState extends State<WalletScreen> {
                                                   _showConfirmationDialog();
                                                 }
                                               },
-                                              child:
-                                                  const Text('Add to Wallet'),
+                                              child: const Text(
+                                                'Add to Wallet',
+                                              ),
                                             ),
                                           ],
                                         ),
@@ -531,10 +529,7 @@ class _WalletScreenState extends State<WalletScreen> {
               return Container(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [
-                      Colors.orange.shade50,
-                      Colors.orange.shade200,
-                    ],
+                    colors: [Colors.orange.shade50, Colors.orange.shade200],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
@@ -575,13 +570,16 @@ class _WalletScreenState extends State<WalletScreen> {
                               List<dynamic> combinedTransactions =
                                   snapshot.data!;
                               return Column(
-                                children:
-                                    combinedTransactions.map((transaction) {
-                                  if (transaction is UserTransaction) {
+                                children: combinedTransactions.map((
+                                  transaction,
+                                ) {
+                                  if (transaction is WalletCreditTransaction) {
                                     return _buildTransactionRow(transaction);
-                                  } else if (transaction is BookTransaction) {
+                                  } else if (transaction
+                                      is BookingChargeTransaction) {
                                     return _buildBookTransactionRow(
-                                        transaction);
+                                      transaction,
+                                    );
                                   } else {
                                     return const SizedBox.shrink();
                                   }
@@ -589,7 +587,8 @@ class _WalletScreenState extends State<WalletScreen> {
                               );
                             } else if (snapshot.hasError) {
                               return Text(
-                                  'Error loading transactions: ${snapshot.error}');
+                                'Error loading transactions: ${snapshot.error}',
+                              );
                             } else {
                               return const SizedBox.shrink();
                             }

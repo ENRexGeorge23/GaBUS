@@ -1,14 +1,11 @@
 import 'package:flutter/material.dart';
-
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import 'package:firebase_core/firebase_core.dart';
 
 import './providers/bus_schedule.dart';
 import './providers/terminal_seats_provider.dart';
 import './providers/bus_stops_provider.dart';
 import './providers/receipt_provider.dart';
-import './providers/auth_provider.dart';
 import './providers/seat_selection_provider.dart';
 import './providers/terminal_provider.dart';
 import './providers/selected_seat_provider.dart';
@@ -61,29 +58,20 @@ import './screens/about_us_screen.dart';
 import './screens/map_picker_screen.dart';
 import './screens/terminal_bus_list_screen.dart';
 import './screens/map_picker_road_screen.dart';
+import './core/bootstrap/firebase_bootstrap.dart';
+import './dependencies_injection.dart';
 
 final RouteObserver<PageRoute> routeObserver = RouteObserver<PageRoute>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await Firebase.initializeApp(
-    options: const FirebaseOptions(
-      apiKey: 'AIzaSyCLWkVBbOOf3Al3t8eX-UXAuwGd_loJQfs',
-      appId: '1:961625405654:android:e66fb5bb198ea57bd1f177',
-      messagingSenderId: '961625405654',
-      projectId: 'esp32-firebase-48836',
-      databaseURL:
-          'https://esp32-firebase-48836-default-rtdb.asia-southeast1.firebasedatabase.app',
-      storageBucket: 'esp32-firebase-48836.appspot.com',
-    ),
-  );
+  await initializeFirebase();
+  await initializeDependencies();
 
-  SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]).then(
-    (_) => runApp(
-      const Gabus(),
-    ),
-  );
+  SystemChrome.setPreferredOrientations([
+    DeviceOrientation.portraitUp,
+  ]).then((_) => runApp(const Gabus()));
 }
 
 class Gabus extends StatefulWidget {
@@ -98,55 +86,25 @@ class _GabusState extends State<Gabus> {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(
-          create: (context) => AuthProvider(),
-        ),
-        ChangeNotifierProvider(
-          create: (_) => UserProvider(),
-        ),
-        ChangeNotifierProvider(
-          create: (context) => OriginProvider(),
-        ),
-        ChangeNotifierProvider(
-          create: (context) => BusProvider(),
-        ),
-        ChangeNotifierProvider(
-          create: (ctx) => BusStopProvider(),
-        ),
-        ChangeNotifierProvider(
-          create: (ctx) => ReceiptProvider(),
-        ),
-        ChangeNotifierProvider(
-          create: (ctx) => BusReceiptProvider(),
-        ),
-        ChangeNotifierProvider(
-          create: (ctx) => ScheduleProvider(),
-        ),
-        ChangeNotifierProvider(
-          create: (ctx) => PassengerDetailsProvider(),
-        ),
-        ChangeNotifierProvider(
-          create: (ctx) => OnRoadProvider(),
-        ),
-        ChangeNotifierProvider(
-          create: (ctx) => OnTerminalProvider(),
-        ),
-        ChangeNotifierProvider(
-          create: (ctx) => CancellationProvider(),
-        ),
-        ChangeNotifierProvider(
-          create: (ctx) => SelectedSeatProvider(),
-        ),
-        ChangeNotifierProvider(
-          create: (_) => SeatSelectionProvider(),
-        ),
+        ChangeNotifierProvider(create: (_) => UserProvider()),
+        ChangeNotifierProvider(create: (context) => OriginProvider()),
+        ChangeNotifierProvider(create: (context) => BusProvider()),
+        ChangeNotifierProvider(create: (ctx) => BusStopProvider()),
+        ChangeNotifierProvider(create: (ctx) => ReceiptProvider()),
+        ChangeNotifierProvider(create: (ctx) => BusReceiptProvider()),
+        ChangeNotifierProvider(create: (ctx) => ScheduleProvider()),
+        ChangeNotifierProvider(create: (ctx) => PassengerDetailsProvider()),
+        ChangeNotifierProvider(create: (ctx) => OnRoadProvider()),
+        ChangeNotifierProvider(create: (ctx) => OnTerminalProvider()),
+        ChangeNotifierProvider(create: (ctx) => CancellationProvider()),
+        ChangeNotifierProvider(create: (ctx) => SelectedSeatProvider()),
+        ChangeNotifierProvider(create: (_) => SeatSelectionProvider()),
         ChangeNotifierProxyProvider<BusStopProvider, TerminalSeatsProvider>(
           create: (ctx) => TerminalSeatsProvider(
             busStopProvider: Provider.of<BusStopProvider>(ctx, listen: false),
           ),
-          update: (ctx, busStopProvider, _) => TerminalSeatsProvider(
-            busStopProvider: busStopProvider,
-          ),
+          update: (ctx, busStopProvider, _) =>
+              TerminalSeatsProvider(busStopProvider: busStopProvider),
         ),
       ],
       child: MaterialApp(
@@ -165,7 +123,7 @@ class _GabusState extends State<Gabus> {
           SplashScreen.routeName: (ctx) => const SplashScreen(),
           //Admin side routes
           AdminLandingScreen.routeName: (ctx) => const AdminLandingScreen(),
-          AdminLocationScreen.routeName: (ctx) => AdminLocationScreen(),
+          AdminLocationScreen.routeName: (ctx) => const AdminLocationScreen(),
           AdminLoginScreen.routeName: (ctx) => const AdminLoginScreen(),
           AllEarningsScreen.routeName: (ctx) => const AllEarningsScreen(),
           AllEarningsDaily.routeName: (ctx) => const AllEarningsDaily(),
@@ -189,14 +147,14 @@ class _GabusState extends State<Gabus> {
           BusReceiptScreen.routeName: (ctx) => const BusReceiptScreen(),
           PerTripEarnings.routeName: (ctx) => const PerTripEarnings(),
           //User Side Routes
-          RegisterScreen.routeName: (ctx) => RegisterScreen(),
+          RegisterScreen.routeName: (ctx) => const RegisterScreen(),
           LoginScreen.routeName: (ctx) => const LoginScreen(),
           ForgotPasswordScreen.routeName: (ctx) => const ForgotPasswordScreen(),
           HomePageScreen.routeName: (ctx) => HomePageScreen(),
           OurMissionScreen.routeName: (ctx) => const OurMissionScreen(),
           AboutUsScreen.routeName: (ctx) => const AboutUsScreen(),
           PayNowScreen.routeName: (ctx) => const PayNowScreen(),
-          ReceiptScreen.routeName: (ctx) => ReceiptScreen(),
+          ReceiptScreen.routeName: (ctx) => const ReceiptScreen(),
           WalletScreen.routeName: (ctx) => const WalletScreen(),
           BusScheduleScreen.routeName: (ctx) => BusScheduleScreen(),
           EditProfileScreen.routename: (ctx) => const EditProfileScreen(),

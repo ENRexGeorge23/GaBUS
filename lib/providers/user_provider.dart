@@ -4,25 +4,32 @@ import 'dart:async';
 
 class UserProvider with ChangeNotifier {
   Map<String, dynamic>? userData;
-  late StreamSubscription<DocumentSnapshot> _subscription;
+  StreamSubscription<DocumentSnapshot>? _subscription;
+  String? _activeUserId;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
   void fetchUserDataRealTime(String userId) {
-    _subscription = FirebaseFirestore.instance
+    if (_activeUserId == userId) {
+      return;
+    }
+
+    _activeUserId = userId;
+    _subscription?.cancel();
+    _subscription = _firestore
         .collection('users')
         .doc(userId)
         .snapshots()
         .listen((doc) {
-      if (doc.exists) {
-        userData = doc.data() as Map<String, dynamic>?;
-        notifyListeners();
-      }
-    });
+          if (doc.exists) {
+            userData = doc.data();
+            notifyListeners();
+          }
+        });
   }
 
   @override
   void dispose() {
-    _subscription.cancel();
+    _subscription?.cancel();
     super.dispose();
   }
 }

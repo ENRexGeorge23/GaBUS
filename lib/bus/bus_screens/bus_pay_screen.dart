@@ -59,7 +59,7 @@ class _BusPayScreenState extends State<BusPayScreen> {
         selectedTime.minute));
 
     // Update Firebase Realtime Database
-    final ref = FirebaseDatabase.instance.reference();
+    final ref = FirebaseDatabase.instance.ref();
     final busNumber = busProvider.currentBus?.busNumber;
     final date = formattedDate;
     final time = formattedTime;

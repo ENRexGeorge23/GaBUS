@@ -48,7 +48,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
           Navigator.pushNamed(context, AllEarningsScreen.routeName);
         } else {
           // user is not an admin, show an error message
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
               content: Text('You are not authorized to access this page.')));
         }
       }
@@ -56,14 +56,14 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
       print(e);
       // show an error message
       ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to login. Please try again.')));
+          const SnackBar(content: Text('Failed to login. Please try again.')));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Color(0xFFFEFFDB),
+      backgroundColor: const Color(0xFFFEFFDB),
       body: Column(
         children: [
           SafeArea(
@@ -71,18 +71,18 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
               margin: const EdgeInsets.fromLTRB(20, 50, 20, 0),
               child: Column(
                 children: [
-                  Text(
+                  const Text(
                     'Admin',
                     style: TextStyle(
                         fontFamily: 'Inter',
                         fontSize: 70,
                         fontWeight: FontWeight.bold),
                   ),
-                  Text(
+                  const Text(
                     'Login',
                     style: TextStyle(fontSize: 20, color: Colors.grey),
                   ),
-                  SizedBox(height: 30.0),
+                  const SizedBox(height: 30.0),
                   Form(
                     key: _formKey,
                     child: Column(
@@ -97,7 +97,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                           ),
                           decoration: ThemeHelper().inputBoxDecorationShaddow(),
                         ),
-                        SizedBox(height: 20.0),
+                        const SizedBox(height: 20.0),
                         Container(
                           child: TextFormField(
                             controller: _passwordController,
@@ -114,21 +114,21 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                               fillColor: Colors.white,
                               filled: true,
                               contentPadding:
-                                  EdgeInsets.fromLTRB(20, 0, 20, 10),
+                                  const EdgeInsets.fromLTRB(20, 0, 20, 10),
                               focusedBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(15),
-                                  borderSide: BorderSide(color: Colors.grey)),
+                                  borderSide: const BorderSide(color: Colors.grey)),
                               enabledBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(15),
                                   borderSide:
                                       BorderSide(color: Colors.grey.shade400)),
                               errorBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(25),
-                                  borderSide: BorderSide(
+                                  borderSide: const BorderSide(
                                       color: Colors.red, width: 2.0)),
                               focusedErrorBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(25),
-                                  borderSide: BorderSide(
+                                  borderSide: const BorderSide(
                                       color: Colors.red, width: 2.0)),
                             ),
 
@@ -137,18 +137,18 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                           ),
                           decoration: ThemeHelper().inputBoxDecorationShaddow(),
                         ),
-                        SizedBox(height: 20.0),
+                        const SizedBox(height: 20.0),
                         Container(
                           child: ElevatedButton(
                               style: ElevatedButton.styleFrom(
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(15),
                                 ),
-                                backgroundColor: Color(0xFFFF8B00),
+                                backgroundColor: const Color(0xFFFF8B00),
                               ),
-                              child: Padding(
+                              child: const Padding(
                                 padding:
-                                    const EdgeInsets.fromLTRB(60, 10, 60, 10),
+                                    EdgeInsets.fromLTRB(60, 10, 60, 10),
                                 child: Text(
                                   "Login",
                                   style: TextStyle(

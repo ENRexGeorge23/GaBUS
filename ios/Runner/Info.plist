@@ -43,6 +43,14 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<false/>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>GaBUS uses your location to show nearby routes and live bus tracking.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>GaBUS uses the camera so you can upload account verification photos.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>GaBUS uses your photo library so you can choose account verification images.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>GaBUS saves generated ticket images to your photo library when requested.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>

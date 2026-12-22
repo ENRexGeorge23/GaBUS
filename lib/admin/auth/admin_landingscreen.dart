@@ -15,29 +15,29 @@ class _AdminLandingScreenState extends State<AdminLandingScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Color(0xFFFEFFDB),
+      backgroundColor: const Color(0xFFFEFFDB),
       body: SingleChildScrollView(
         child: Column(
           children: [
             Container(
-              margin: EdgeInsets.fromLTRB(25, 150, 25, 10),
-              padding: EdgeInsets.fromLTRB(10, 0, 10, 0),
+              margin: const EdgeInsets.fromLTRB(25, 150, 25, 10),
+              padding: const EdgeInsets.fromLTRB(10, 0, 10, 0),
               alignment: Alignment.center,
               height: 250,
-              child: Icon(
+              child: const Icon(
                 Icons.manage_accounts_sharp,
                 size: 250,
                 color: Colors.orange,
               ),
             ),
             Container(
-              margin: EdgeInsets.fromLTRB(25, 50, 25, 10),
-              padding: EdgeInsets.fromLTRB(15, 0, 15, 0),
+              margin: const EdgeInsets.fromLTRB(25, 50, 25, 10),
+              padding: const EdgeInsets.fromLTRB(15, 0, 15, 0),
               decoration: ThemeHelper().buttonBoxDecoration(context),
               child: ElevatedButton(
                 style: ThemeHelper().buttonStyle(),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(80, 15, 80, 15),
+                child: const Padding(
+                  padding: EdgeInsets.fromLTRB(80, 15, 80, 15),
                   child: Text(
                     "As Driver",
                     style: TextStyle(
@@ -57,13 +57,13 @@ class _AdminLandingScreenState extends State<AdminLandingScreen> {
               ),
             ),
             Container(
-              margin: EdgeInsets.fromLTRB(25, 20, 25, 0),
-              padding: EdgeInsets.fromLTRB(10, 0, 10, 0),
+              margin: const EdgeInsets.fromLTRB(25, 20, 25, 0),
+              padding: const EdgeInsets.fromLTRB(10, 0, 10, 0),
               decoration: ThemeHelper().buttonBoxDecoration(context),
               child: ElevatedButton(
                 style: ThemeHelper().buttonStyle(),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(80, 15, 80, 15),
+                child: const Padding(
+                  padding: EdgeInsets.fromLTRB(80, 15, 80, 15),
                   child: Text(
                     "As Admin",
                     style: TextStyle(
@@ -78,7 +78,7 @@ class _AdminLandingScreenState extends State<AdminLandingScreen> {
                   Navigator.push(
                       context,
                       MaterialPageRoute(
-                          builder: (context) => AdminLoginScreen()));
+                          builder: (context) => const AdminLoginScreen()));
                 },
               ),
             )

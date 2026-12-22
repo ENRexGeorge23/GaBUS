@@ -46,17 +46,17 @@ class _AdminVerificationScreenState extends State<AdminVerificationScreen> {
         builder: (BuildContext context,
             AsyncSnapshot<List<VerificationRequest>> snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return Center(child: CircularProgressIndicator());
+            return const Center(child: CircularProgressIndicator());
           }
 
           if (snapshot.hasError) {
-            return Center(child: Text('Something went wrong'));
+            return const Center(child: Text('Something went wrong'));
           }
 
           final verificationDocs = snapshot.data!;
 
           if (verificationDocs.isEmpty) {
-            return Center(child: Text('No User Verifications for now'));
+            return const Center(child: Text('No User Verifications for now'));
           }
 
           return ListView.builder(
@@ -68,7 +68,7 @@ class _AdminVerificationScreenState extends State<AdminVerificationScreen> {
                   color: Colors.orange.shade400,
                   borderRadius: BorderRadius.circular(10.0),
                 ),
-                margin: EdgeInsets.only(
+                margin: const EdgeInsets.only(
                   top: 5,
                   left: 10,
                   right: 10,
@@ -77,14 +77,14 @@ class _AdminVerificationScreenState extends State<AdminVerificationScreen> {
                   color: Colors.transparent,
                   elevation: 0,
                   child: ListTile(
-                    leading: Icon(
+                    leading: const Icon(
                       Icons.person,
                       color: Colors.black,
                       size: 50,
                     ),
                     title: Text(
                       verificationRequest.displayName,
-                      style: TextStyle(
+                      style: const TextStyle(
                         color: Colors.black,
                         fontFamily: 'Inter',
                         fontWeight: FontWeight.bold,

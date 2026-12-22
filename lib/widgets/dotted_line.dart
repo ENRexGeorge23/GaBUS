@@ -28,7 +28,7 @@ class DrawDottedHorizontalLine extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final double margin = 0;
+    const double margin = 0;
     final double startX = margin;
     final double endX = size.width - margin;
 
